@@ -9,6 +9,13 @@
 Aura Challenge IX
 
 * Create a harness app that contains a single component. That component should display a message inside a lightning card, and feature at least one other component from the component library. 
+
+Aura Challenge X
+* Create a component that displays a list of contacts using the aura iterator and an apex controller to retrieve the values.
+
+Aura Challenge XI
+* Create a component that registers and fires an event, which is handled in, and updates another component based on a message passed through the event. Utilize a custom component event to do this.
+
 </details>
 
 ## What is the lightning component framework?
