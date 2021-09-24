@@ -386,3 +386,247 @@ Because we declare the Apex controller in the component, its methods are referen
 
 Finally, we enqueue the action through the `$A.enqueueAction()` method. This method takes our Apex function reference as an argument and is a part of the `A` namespace that's included in the Aura Component model. It adds our request to a queue to be executed when resources are available and a connection with the server has been established. Once the request has been made and returned, the callback function we set through the `setCallback` method executes.
 
+## Lightning Events
+
+In the `JavaScript` module, we defined events as actions that happen inside the browser. A lightning event is similar - it's an action that happens inside of a Lightning component. However, we handle events slightly differently because we are operating in the context of the Aura Component framework instead of the DOM. The DOM is of course still available to us, but because the underlying framework is packaged differently, there are additional factors that we'll need to take into consideration if we attempt to interact with, e.g., the window object. But the DOM is neither our main concern here nor the main way we will interact with our elements and events, so let's move on.
+
+Events in Aura look a lot like events in the DOM. For example, both contain an onclick event. We can divide lightning events into four broad categories: custom component events, custom application events, system events, and browser events. Custom component and application events are events that we make ourselves, they'll get their own section here shortly. Browser events are the familiar DOM events such as user clicking, user mouse hovering, etc. Finally, system events are events that are related to the framework rather than the DOM, such as the completed rendering of an app or component.
+
+## Component and Application Events
+
+As we said a short time ago: there are two types of custom events in the Aura framework: component and application events. These asynchronous actions serve as our method for communication and passing information between sibling/cousin components, or from child to parent components (we can pass information from parent to child by assigning values for the child component's attributes when we instantiate it in the parent). Component and application events differ in how they propagate and which other components within the application can handle them.
+
+Component events are very similar to the DOM events that we explored in the `JavaScript` module - they go through a capturing phase that starts at the root component of the application and travels down the component hierarchy to the source component (where the event occurred) and then they go through a bubbling phase where they travel from the source component to the root. Just like DOM event listeners, component event handlers fire in the bubbling phase by default, but we do have the option to invoke them in the capturing phase (we will discuss handling events more in a subsequent section). Because of the way they travel, a component event fired in one component cannot be "heard"/handled by another component unless that second component is a direct ancestor of the first. A component that does not fulfill this requirement will not even know that the component event was fired!
+
+Application events, on the other hand, are so named because they are broadcast to every component within the application, no matter what our component family tree looks like. Application events go through three phases: the standard capturing and bubbling phases, followed by a default phase. By default, our application event handlers act in the default phase (which is why it is so named). The default phase differs from the capturing and bubbling phases in that there is no set order that the event propagates through the component family tree and it travels to components that are not ancestors of the source component. But the simple addition of this third phase causes application events to take longer to fully propagate and have worse performance than component events, so it is a best practice to use component events as much as possible - only use an application event if you need to communicate to a component that is not an ancestor of the source component.
+
+### Creating Custom Events
+
+We create custom events in the Developer Console by clicking `File` > `New` > `Lightning Event` or in Visual Studio Code by using the `SFDX: Create Lightning Event` command, both of which create a `.evt` file with the name we provide. Let's take a look at the event template that is provided for us when we use either of these methods:
+
+```aura
+<aura:event type="APPLICATION" description="Event template" />
+```
+
+That's it - our event files are generally very short (almost always under ten lines long). They start and end with the `<aura:event>` tag, which has four possible parameters: `access`, `description`, `extends`, and `type`. `access` can take a value of `public` or `global` and determines if the event can be used outside of the namespace that defines it. `description` holds a string that offers an explanation of the purpose and functionality of our event. `extends` allows us to extend another event, using the form namespace-colon-name of event to be extended, e.g. `extends="c:parentEvent"` would extend an event named `parentEvent` in the default namespace. Finally, type is the only required parameter and it determines if we are creating an application or component event - we give it values of either `APPLICATION` or `COMPONENT`, respectively. Your author is aware that it is a best practice to use component events and the default event template is an application event; I am unsure of why Salesforce is the way it is, but this is just one of those minor annoyances we must confront.
+
+We said that the purpose of events is to pass information between components, but no parameter of the `<aura:event>` tag appears to give that ability. This is true - we actually achieve that functionality through adding component attributes between the opening and closing event tags. For example:
+
+```aura
+<aura:event type="COMPONENT">
+    <aura:attribute name="exampleParam" type="String">
+</aura:event>
+```
+
+Because our Aura attribute is located within an event file, it is referred to as an event parameter. When we fire the event, we will set the values of any parameters it holds with the information we wish to propagate, the component that handles the event will then be able to retrieve the values of those parameters from the event; thus achieving our goal - a channel of communication between components.
+
+## Firing Events
+
+Before we dive into the details, let's make a couple clarifications. First, we don't fire or handle browser events through the mechanisms that we are about to discuss - events such as the `onclick` attribute of a `<lightning:button>` are not fired/handled in the way we will talk about in this section. Rather, those events are fired by the system and handled by the system calling the method we pass to the corresponding event attribute in the component or HTML element. Second, the events we fire are not immediate channels of communication. In order to stick to the principles of modularity, components that fire events should function the same whether that event gets handled or not. Writing a component whose success depends on that event being handled defeats the purpose of modularity - if we have this requirement, why would we separate the firing and handling components in the first place? In a related vein, our events are sent asynchronously to separate the life of the event from the continued execution of the firing component. Trailhead uses the analogy of a radio station to illustrate this concept: the radio station broadcasts on its chosen frequency, regardless of whether anyone is listening.
+
+Okay, time for the details. We refer to the component that fires the event as an event notifier because it "notifies" the application that it may fire a given event before it can fire that event - it's like using your turn signal before changing lanes on the highway. We perform this notification through use of the `<aura:registerEvent>` tag, see the code below for an example.
+
+```aura
+<aura:component>
+    <aura:registerEvent name="compEvent" type="c:exampleComponentEvent"/>
+    <aura:registerEvent name="appEvent" type="c:exampleApplicationEvent"/>
+</aura:component>
+```
+
+The event notifier tag takes two parameters: a `name` for the event and `type`, which holds the name of the event to be fired in the form namespace-colon-event name. Our markup is the same whether we're throwing an application event or a component event. Our controller code also has a singular format for both event types:
+
+```javascript
+    var eventComp = component.getEvent("compEvent");
+    eventComp.fire();
+    var eventApp = component.getEvent("appEvent");
+    eventApp.fire();
+```
+
+Because we have declared our events in the view, we can use the `component.getEvent()` method to retrieve references to them. Neither of our example events here takes parameters, but if they did, we would set them with the `setParams` method of the event reference, e.g. `eventComp.setParams({"exampleParam":"exampleValue", "exampleParam2":"exampleValue2"})` - this method takes a JS object literal, just like the `setParams` method of an Apex method reference. We could also use the `setParam` method to set the value of a single parameter, but we will almost always want to use `setParams` instead to keep our functions short. Lastly, we call the `fire()` method of the event, which broadcasts the event to its ancestors or the entire application, depending on its type.
+
+### Firing Lightning Component Library Events
+
+In addition to firing custom events, there are also some framework-defined events that we can fire. These events are part of the Lightning Component Library and they include both the system events that we defined earlier and other events such as `force:navigateToSObject` and `force:showToast`. We'll highlight these two in particular because they are commonly used in Aura development. `force:navigateToSObject` allows us to go to the record page of a given object record, which we specify by giving the Id to the required `recordId` parameter. We can also change which tab of the record page is displayed through the `slideDevName` parameter, which can take values of `chatter`, `related`, or `detail`.
+
+The `force:showToast` event is used to display a toast, i.e. a quick dropdown from the top of the page used to display a message to the user. Toasts are commonly used to display success messages or details of error messages to the user within the interface for the application. The `message` parameter is the only required parameter for this event; we populate it with the information we would like to show to the user.
+
+Our syntax for firing Lightning Component Library events is slightly different than that for firing custom events:
+
+```aura
+var userToast = $A.get("e.force:showToast");
+navEvt.setParams({"message": "Hey, this is a toast."});
+userToast.fire();
+```
+
+As you can see from the above controller code, we get the event reference from the `A` namespace, not the view - this is because we don't register the event in the view. The value we pass to the `$A.get()` method is an `e` (for event) followed by a period, the namespace containing the event, a colon, and the name of the event. The rest of our controller code is the same as for firing custom events.
+
+## Handling Events
+
+Our component files must declare any custom events that they handle, just like they declare custom events that they throw. We do this through use of the `<aura:handler>` tag:
+
+```aura
+<aura:component>
+    <aura:handler name="compEvent" event="c:exampleComponentEvent" action="{!c.handlerFunc}"/>
+    <aura:handler event="c:exampleApplicationEvent" action="{!c.otherHandlerFunc}"/>
+</aura:component>
+```
+
+`event` and `action` are required `<aura:handler>` parameters. Despite the different names, `event` `<aura:handler>` takes the same value as the `type` parameter in `<aura:registerEvent>`. `action` contains expression syntax indicating the JS controller function to call when the event broadcast is received. If we are handling a component event, we must also declare the `name` attribute, which must match that of the corresponding `<aura:registerEvent>`. Note that this attribute is only required and can only be used when handling component events, not application events. Finally, there is an optional `phase` parameter that we can set to `capture` if we want our listener to act in the capturing phase rather than the default bubbling phase. Once we write the markup, we can define the corresponding bound controller action:
+
+```javascript
+({
+    handlerFunc : function(component, event, helper) {
+        console.log('here');
+    },
+
+    otherHandlerFunc : function(component, event, helper){
+        console.log('here as well');
+    }
+})
+```
+
+Within our controllers, we can use methods such as `getSource()` and `getParam()`. `getSource()` is useful if multiple events (such as button clicks) use the same handler action, in which case `event.getSource().get("v.name")` would return the name of the element of the view that fired the event. `getParam()` takes the name of an attribute passed in the event and returns the value of that parameter.
+
+Components can handle events that they invoke, but your author struggles to think of a case where this would be necessary or useful. If the same component was going to handle and fire the same event, why use an event in the first place? The different elements contained in the component can easily pass information between themselves through event-free JS code.
+
+### Handling System Events
+
+`<aura:handler>` is also used to listen for System events such as the `init` event, which fires after a component has started loading but before it has been rendered. The markup for such an event is:
+
+```aura
+<aura:component>
+    <aura:handler name="init" value="{!this}" action="{!c.doInit"}/>
+</aura:component>
+```
+
+The `name` and `value` must follow this format - a name of `init` refers to the component initialization event and a value of `{!this}` refers to the component itself. Although it is not required that we name our action `doInit`, it is commonplace.
+
+## Forms
+
+### Record View and Edit Forms
+
+Earlier, in the `Lightning Data Service` section, we explored the `<lightning:recordForm>` component. However, this element has its limitations: we can't prepopulate field values when creating a new record using it and there's only so much layout customization available to us - we can't, e.g., provide different columns sizes. But LDS contains other components to allow us to create forms to accept user input or display output to the user such as `<lightning:recordViewForm>` and `<lightning:recordEditForm>`.
+
+`<lightning:recordViewForm>` has two required attributes: `objectApiName` and `recordId`. Just like with `<lightning:recordForm>`, `objectApiName` in the view form takes the API name of the object whose record we want to display. Because we are viewing a record with this component, we must pass the Id of the record we wish to display to the `recordId` component. Unlike the base record form component, the form is not entirely premade for us - we use `<lightning:outputField>` components within the opening and closing view form tags, specifying the `fieldName` attribute of each component to dictate the field that it displays. Because we are displaying a record, we will frequently pair this form with the `force:hasRecordId` and `flexipage:availableForRecordHome` interfaces, as well as an attribute to hold that record Id in order to incorporate our component into a record page. Let's look at an example view form:
+
+```aura
+<aura:component implements="flexipage:availableForRecordHome,force:hasRecordId" access="global" >
+    <lightning:recordViewForm objectApiName="Account" recordId="{!v.recordId}">
+        <lightning:outputField fieldName="Name"/>
+        <div class="slds-grid">
+            <div class="slds-col slds-size_1-of-2">
+                <lightning:outputField fieldName="BillingState"/>
+                <lightning:outputField fieldName="Phone"/>
+            </div>
+            <div class="slds-col slds-size_1-of-2">
+                <lightning:outputField fieldName="BillingCountry"/>
+                <lightning:outputField fieldName="Industry"/>
+            </div>
+        </div>
+    </lightning:recordViewForm>
+</aura:component>
+```
+
+In the above code, after our opening `<aura:component>` tag and record Id attribute, we have the opening view form tag, where we specify the object whose record we are displaying and the Id of said record. Inside of the `<lightning:recordViewForm>` tags, we use output field components with the field API names passed to the `fieldName` attribute of those components in order to display the desired record field values. Because we are using the record view form instead of `<lightning:recordForm>`, we have the ability to customize the layout, which we do by manipulating the form columns with the help of the SLDS grid.
+
+`<lightning:recordEditForm>` shares many similarities to the view form - e.g., like the view form, the edit form allows us to customize the layout in a way that we can't with the base `<lightning:recordForm>`. Again, the `objectApiName` attribute of the component is a required parameter - we must specify it to tell the system the object whose record we plan to manipulate. However, the `recordId` parameter for this component is optional. If we specify a value for this attribute, we can edit an existing record; if we do not, we will be able to create a new record and insert it into the database. We can also provide default, prepopulated field values with `<lightning:recordEditForm>` - we do so by specifying the `value` attribute of the `<lightning:inputField>` component, which has an analogous use to that of the `<lightning:outputField>` in our view form. See the following code for an example edit form:
+
+```aura
+<aura:component implements="flexipage:availableForAllPageTypes">
+    <lightning:recordEditForm objectApiName="Account">
+        <lightning:inputField fieldName="Name"/>
+        <div class="slds-grid">
+            <div class="slds-col slds-size_1-of-2">
+                <lightning:inputField fieldName="BillingState"/>
+                <lightning:inputField fieldName="Phone"/>
+            </div>
+            <div class="slds-col slds-size_1-of-2">
+                <lightning:inputField fieldName="BillingCountry" value="United States"/>
+                <lightning:inputField fieldName="Industry"/>
+            </div>
+        </div>
+        <lightning:button type="submit" label="Save Record"/>
+        <lightning:button type="reset" label="Cancel"/>
+    </lightning:recordEditForm>
+</aura:component>
+```
+
+In the above code, we are only going to create a record, not edit an existing one, so we don't pass a value to the `recordId` parameter of `<lightning:recordEditForm>`. Perhaps most of our accounts are in the United States, so we provide a default, prepopulated value for the `BillingCountry` field by specifying the `value` attribute of the corresponding input component. By dictating the types of our buttons, we are able to use the prebuilt functionality of the `<lightning:button>` - our `submit` type button will save the record to the database and the `reset` type button will reset the form (albeit without regenerating our prepopulated field values) without us needing to write any non-markup code. However, if we wished to have more custom button functionality, we could action bind a JavaScript controller function to the `onclick` button attribute instead of specifying a value for the `type`.
+
+### \<force:recordData\>
+
+If we need even more customization than the ability to customize layout with `<lightning:recordViewForm>` or the abilities to customize layout and prepopulate field values `<lightning:recordEditForm>`, LDS offers one final tool: `<force:recordData>`, which requires that we build the form and its functionality ourselves. There are no broadly required attributes for `<force:recordData>`, rather the parameters that we should specify are determined by our purpose for the component.
+
+If we wish to display an existing record, we must pass the record Id to the `recordId` parameter, data bind an `<aura:attribute>` to the `targetFields` attribute, and specify a value for either the `fields` or `layoutType` parameters. The attribute bound to `targetFields` will be populated with the fields returned for the record. Which fields are returned is determined by `fields` or `layoutType` - we can pass a value of either `FULL` or `COMPACT` to `layoutType` to have access to all fields included in the objects page layout or compact layout, respectively. If we instead choose to use `fields`, we give a comma-separated list of the API names of the desired fields. Let's see this functionality in practice:
+
+```aura
+<aura:component implements="flexipage:availableForRecordHome,force:hasRecordId">
+    <aura:attribute name="acc" type="Account"/>
+    <force:recordData recordId="{!v.recordId}" targetFields="{!v.acc}" fields="Name,BillingState,Phone,BillingCountry,Industry"/>
+    <lightning:card>
+        <lightning:formattedText value="{!v.acc.Name}"/>
+    </lightning:card>
+</aura:component>
+```
+
+When our above component is instantiated, the system will populate the `recordId` attribute of our `<force:recordData>` with the Id from the hosting webpage's url. Then, it will query for that record, returning the field values that we dictated with `fields` and assign the returned data to the `acc` attribute, so that we can later use expression syntax to reference and display those values. To make our current view-only form editable, we can simply give the `Edit` value to the `mode` parameter of `<force:recordData>`. Note that we don't have the ability to use the `<lightning:outputField>` component (or `<lightning:inputField>`) with `<force:recordData>` - those components can only be used with view and edit forms.
+
+When creating a new record, we don't have to specify a record Id for `<force:recordData>`, but as we alluded to earlier in this section, we will have to write some non-markup code to save our record to the database. Let's take a look at an example:
+
+```aura
+<aura:component>
+    <aura:handler name="init" value="{!this}" action="{!c.doInit}"/>
+    <aura:attribute name="acc" type="Account"/>
+    <force:recordData aura:id="recordData" targetFields="{!v.acc}" 
+                      fields="Name,BillingState,Phone,BillingCountry,Industry"/>
+    <lightning:card>
+        <lightning:input label="Name" value="{!v.acc.Name}"/>
+        <lightning:button label="Save Record" onclick="{!c.save}"/>
+    </lightning:card>
+</aura:component>
+```
+
+```javascript
+({
+    doInit : function(component, event, helper){
+        component.find("recordData").getNewRecord("Account", null, false, $A.getCallback(function(){}));
+    },
+
+    save : function(component, event, helper) {
+        var recordComp = component.find("recordData").saveRecord(function(saveResult){});
+    }
+})
+```
+
+We begin our component with a handler for the `init` event, bound to an action in our JavaScript controller that calls the `getNewRecord` method of `<force:recordData>` after retrieving a reference to that component with the `component.find()` method. `getNewRecord` takes four parameters: the API name of the object that we wish to interact with, the record type of the record we are creating (by passing a `null` value we are saying that our record will have the master record type), whether to force a server call, and a callback function that is executed when the method returns. Note that our callback here is empty because we are just providing a simple demonstration, in production code we would want a more robust callback. The method creates a new instance of the specified object type and automatically assigns it to the `<aura:attribute>` we bound to the `targetFields` parameter of `<force:recordData>`.
+
+When the user clicks our `Save Record` button, the `save` function in the JavaScript controller is called. This function retrieves a reference to our `<force:recordData>` component and then calls the component's `saveRecord` method to insert the record into the database. `saveRecord` takes a single parameter: a callback function to be executed when the method returns (again, a robust callback function should have some actual code within it).
+
+This component also allows us to delete records - an action not available with the base, view, or edit forms - by using its `deleteRecord` method, see the `force:recordData` link in the `Helpful Links/References` section for details.
+
+## Error Handling in the Aura Component Framework
+
+
+    * Try-catch
+    * Displaying Errors
+    * AuraHandledException
+
+
+Just like Apex, JavaScript has try-catch-finally blocks to allow us to catch and handle any errors that occur in our JS controller and helper; they function the same as their Apex counterparts, see the `Apex Exceptions` module if you need a refresher. Once we have caught the error, there are many ways to display it to the user. For instance, we can fire the `force:showToast` event we discussed earlier, conditionally instantiate a component within an `<aura:if>` component to hold the error message, or print the error to the console with the JS `console.error()` method, which takes the string holding our error message as a parameter.
+
+If an error occurred in your Apex code, the system may display an error popup in the component that explains what exactly went wrong. But depending on the error, the popup may only say "An internal server error has occurred..." message in order to protect your org's data. Other errors, such as trying to assign the a SOQL query that returns no results to a single sObject instance, won't trigger the popup at all. In either case, we can utilize the AuraHandledException to provide a more informative and useful error message. To do so, simply use the `throw` keyword and instantiate the exception, passing a string with any error message that occurred, e.g. `throw new AuraHandledException('This is an exception')`.
+
+## Security in the Aura Component Framework
+
+### Lightning Locker
+
+Security in the Aura environment can be broken into two parts that mirror the design of SPAs as a whole: security on the client-side and security on the server-side. Client-side security is mostly handled through Lightning Locker, a very nice piece of Salesforce abstraction that provides a protected architecture that is much more shielded than a basic HTML page with JavaScript. Locker automatically enforces use of JavaScript strict mode, limits DOM access, prevents access of unsupported JS methods, restricts use of the eval() function, and places HTML/DOM elements and global objects in secure wrappers; the DOM access, restrictions on eval(), and secure wrappers are the features that deal with security.
+
+The service only allows components to access elements that are contained within a component within their namespace. Because Salesforce controls the default namespace and any custom namespaces we use, this prevents bad actors from developing their own components that reach into and edit our markup. Similarly, the limits on eval() prevent malicious markup edits - Locker prevents eval() from accessing properties that are not in the global scope. This pairs nicely with the secure wrappers that the service places around HTML/DOM elements, markup elements, and global objects. Locker intercepts any calls to the non-wrapped versions of these elements and redirects them to the secure versions, which restrict access to the underlying object and its properties (in addition to providing some improvements in efficiency due to the underlying implementation). Coupled with eval() restrictions, this feature helps stop cross-site scripting (XSS) attacks. For example, a hacker can't write their own code to edit theevent handler of a button and cause it to redirect the user to a malicious website through the eval() function because the secure wrapper around the element in our markup and the one around the object literal in our JS files remove global scope from the corresponding properties and Locker doesn't allow eval() to access non-global properties.
+
+Lightning Locker is automatically enabled for Lightning components in Lightning Experience, the Salesforce mobile app, and communities; this includes any flows and standard/custom Lightning Apps. But, because the service makes use of some JavaScript features that not all browsers contain, it isn't available in some browsers. Thankfully, this only applies to one browser that Lighnting Experience supports: Internet Explorer 11. Therefore, be sure to instruct your users to instead use a browser such as Google Chrome, Mozilla Firefox, Safari, or Microsoft Edge.
+
+### Apex Security
+
+While the model largely takes care of client-side security for us, we're on the hook for protection on the server-side. The client-side restrictions help ensure that no one outside our organization can harm us through our Aura components; server-side restrictions should follow the principles of Salesforce administrative security, ensuring that no one within our organization accesses data they should not have the ability to access. Remember all Apex code runs in system mode by default, so we have to use the tools we discussed in the Apex Security & Sharing module to achieve this goal. As a refreshser, these tools are class sharing keywords to switch execution from a system to user context, the Schema.sObjectType.objectAPIName.isAccessible() method (e.g. Schema.sObjectType.Account.isAccessible) to ensure the running user has object-level permissions, and the Schema.sObjectType.objectAPIName.fields.fieldAPIName.isAccessible(), Schema.sObjectType.objectAPIName.fields.fieldAPIName.isCreatable(), Schema.sObjectType.objectAPIName.fields.fieldAPIName.isDeletable(), and Schema.sObjectType.objectAPIName.fields.fieldAPIName.isUpdateable() to check the user's appropriate field-level permissions. If such access does not exist for the running user, we can throw a descriptive AuraHandledException and gracefully display it in our view.
+
