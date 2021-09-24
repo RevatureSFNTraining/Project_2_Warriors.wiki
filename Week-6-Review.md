@@ -1,4 +1,8 @@
-[[<img height="20px" src="https://i.pinimg.com/originals/7c/7b/d4/7c7bd45a713c2b8426326742ee9bfc60.gif"/>]](https://github.com/RevatureSFNTraining/Project_2_Warriors/wiki/Week-6-Notes)**Week 6 Notes**
+**[[<img height="20px" src="https://i.pinimg.com/originals/7c/7b/d4/7c7bd45a713c2b8426326742ee9bfc60.gif"/>]](https://github.com/RevatureSFNTraining/Project_2_Warriors/wiki/Week-6-Notes)Week 6 Notes**
+
+**[[<img height="20px" src="https://c.tenor.com/QxE-o0_qzbYAAAAM/usagyuuun-laptop.gif"/>]](https://trailhead.salesforce.com/content/learn/modules/lex_dev_lc_basics)Aura Components Basics**
+
+**[[<img height="20px" src="https://c.tenor.com/QxE-o0_qzbYAAAAM/usagyuuun-laptop.gif"/>]](https://trailhead.salesforce.com/content/learn/modules/lex_dev_lc_vf_concepts)Aura Components Core Concepts**
 
 ## What is the lightning component framework?
 ?: 
