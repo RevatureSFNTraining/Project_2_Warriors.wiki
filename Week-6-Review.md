@@ -4,6 +4,13 @@
 
 **[[<img height="20px" src="https://c.tenor.com/QxE-o0_qzbYAAAAM/usagyuuun-laptop.gif"/>]](https://trailhead.salesforce.com/content/learn/modules/lex_dev_lc_vf_concepts)Aura Components Core Concepts**
 
+<details>
+<summary>Challenges</summary>
+Aura Challenge IX
+
+* Create a harness app that contains a single component. That component should display a message inside a lightning card, and feature at least one other component from the component library. 
+</details>
+
 ## What is the lightning component framework?
 ?: 
 <br/>
