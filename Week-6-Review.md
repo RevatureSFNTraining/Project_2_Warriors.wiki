@@ -19,19 +19,19 @@
 </details>
 
 ## What is the lightning component framework?
-?: 
+?: A programmatic Salesforce user interface framework designed for making dynamic, responsive SPAs (Single Page Applications), and is made up of two programming models: The Lightning Web Component (LWC) and the Lightning Aura Component (LAC)
 <br/>
 ## What are aura components?
-?: 
+?: Aura components are self-contained, reusable units of code.
 <br/>
 ## What are benefits of the lightning component framework?
-?: 
+?: Works better with mobile devices (responsive styling and less server calls) compared to Multipage Applications.
 <br/>
 ## What is the component bundle?
 ?: 
 <br/>
 ## What are the 8 pieces/resources of the component bundle?
-?: 
+?: the component, controller, helper, style, documentation, design, renderer, and SVG (Scalable Vector Graphics)
 <br/>
 ## What is a Component Accessibility Interface?
 ?: 
