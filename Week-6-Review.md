@@ -48,3 +48,30 @@
 ## What are the value providers and what do they mean?
 ?: 
 <br/>
+## What is the lightning component library?
+?:
+<br/>
+## What is the lightning data service?
+?:
+<br/>
+## What are some components that are associated with the lightning data service?
+?:
+<br/>
+## What are the 4 categories of events in lightning?
+?:
+<br/>
+## What is the difference between component and application events?
+?:
+<br/>
+## How can we send a useful error message to the client?
+?:
+<br/>
+## How is client side security handled?
+?:
+<br/>
+## How is server side security handled?
+?:
+<br/>
+## Write an Aura component that, when prompted, displays a Contact and its related Account. You may only use 1 SOQL query. The display for the two sObjects must be in a parent component to the component with the Search button.
+?:
+<br/>
