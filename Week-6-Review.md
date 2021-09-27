@@ -28,7 +28,7 @@
 ?: Works better with mobile devices (responsive styling and less server calls) compared to Multipage Applications.
 <br/>
 ## What is the component bundle?
-?: 
+?: A component bundle contains a component or an app and all of its related resources.
 <br/>
 ## What are the 8 pieces/resources of the component bundle?
 ?: the component, controller, helper, style, documentation, design, renderer, and SVG (Scalable Vector Graphics)
